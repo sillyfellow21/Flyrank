@@ -34,3 +34,11 @@ __pycache__/
 .venv/
 venv/
 .env
+
+# local third-party clones (not part of the submission)
+/dowhy/
+/flyrank_clone/
+/monai/
+/sktime/
+/work/TokenTracker/
+/work/deepchem/
