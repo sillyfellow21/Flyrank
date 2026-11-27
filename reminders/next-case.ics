@@ -5,8 +5,8 @@ CALSCALE:GREGORIAN
 BEGIN:VEVENT
 UID:next-case-02-20261211@portfolio
 DTSTAMP:20261127T000000Z
-DTSTART;TZID=Asia/Dhaka:20261211T100000
-DTEND;TZID=Asia/Dhaka:20261211T110000
+DTSTART:20261211T040000Z
+DTEND:20261211T050000Z
 RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=3
 SUMMARY:Add Case 02 (growth/momentum prediction) to portfolio
 DESCRIPTION:Follow how_to_add_next_case.md in the Flyrank repo. One Claude conversation: three-beat shape -> docs/cases/<slug>/index.html -> push -> check URL.
