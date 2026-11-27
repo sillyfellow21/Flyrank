@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refresh Opportunity Scoring: A Validation-First Ranking for Content Review</title>
+<style>
+  :root { --ink:#1c1f24; --muted:#5b6370; --line:#e3e6ea; --bg:#fff; --accent:#2f5fb3; --rule:#9aa3ae; --base:#d6dae0; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8eaed; --muted:#a3abb6; --line:#2e333a; --bg:#15181c; --accent:#7ea6ec; --rule:#6c7580; --base:#3a4048; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.65 Georgia, "Times New Roman", serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 22px 80px; }
+  h1 { font-size:2rem; line-height:1.2; margin:0 0 8px; }
+  h2 { font:600 1.15rem/1.3 system-ui, sans-serif; margin:44px 0 10px; padding-top:14px; border-top:1px solid var(--line); }
+  .meta, figcaption, table, .note { font-family:system-ui, sans-serif; }
+  .meta { color:var(--muted); font-size:.9rem; margin-bottom:28px; }
+  .abstract { background:color-mix(in srgb, var(--accent) 7%, transparent); border-left:3px solid var(--accent); padding:14px 18px; }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; margin:14px 0; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  figure { margin:22px 0; }
+  figcaption { color:var(--muted); font-size:.85rem; margin-top:6px; }
+  svg text { font-family:system-ui, sans-serif; fill:var(--ink); }
+  code { font-size:.88em; }
+  a { color:var(--accent); }
+  .note { font-size:.9rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Refresh Opportunity Scoring: A Validation-First Ranking for Content Review</h1>
+<div class="meta">FlyRank ML Internship · Search Intelligence track · Lane: Refresh / Content Opportunity Scoring · November 2026</div>
+
+<h2>Abstract</h2>
+<div class="abstract">
+<p>We asked whether a learned model can rank existing pages for refresh review better than a transparent hand-written rule. On 30,000 anonymized pages from 32 clients, we labeled a page "declining" when its observed 90-day trend was down (base rate 0.542). We compared a stale-and-visible rule against a Random Forest, using client-grouped 5-fold cross-validation and a sealed holdout of one unseen client. Under grouped CV the model reached precision@50 = 0.80, against 0.68 for the rule and 0.54 for the base rate, but on the sealed client it scored 0.42, equal to that client's own base rate. The output is therefore a ranked review queue for editors on known portfolios, not an automatic refresh decision, and it is a weak prior for brand-new clients.</p>
+</div>
+
+<h2>1. Introduction / Problem statement</h2>
+<p>Editorial teams have a limited refresh budget and many pages. The decision this work supports is <strong>which pages an editor should review first</strong>. The unit is one page; the output is a ranked list with a confidence tier and a suggested action (<code>refresh_and_review_ctr</code>, <code>refresh</code>, <code>monitor</code>). A false positive wastes editor time on a healthy page; a miss lets a declining page keep sliding.</p>
+
+<h2>2. Data</h2>
+<ul>
+  <li><strong>Release:</strong> FlyRank ML Internship anonymized starter release, table <code>content_refresh_anonymized</code> (30,000 rows × 54 columns, 32 clients).</li>
+  <li><strong>Window:</strong> one cross-sectional snapshot with trailing 90-day performance aggregates (impressions, clicks, sessions, engagement) plus freshness fields (days since last update, content age).</li>
+  <li><strong>Excluded:</strong> client names, domains, URL paths, page titles and keywords. They are not needed and must not be published. Clients appear only as opaque IDs used for grouping.</li>
+  <li><strong>Label:</strong> <code>is_declining_label = (trend_direction == "down")</code>; 16,262 of 30,000 positives (0.542). <code>trend_direction</code> is never a feature.</li>
+</ul>
+
+<h2>3. Methodology</h2>
+<ul>
+  <li><strong>Assumption:</strong> a downward 90-day trend is a reviewable proxy for "no longer performing". It does not say a refresh will fix the page.</li>
+  <li><strong>Features (9):</strong> impressions_90d, clicks_90d, sessions_90d, days_since_last_update, content_age_days, ctr, avg_position, engagement_rate, scroll_rate. All of them are knowable at scoring time, and none is derived from the label.</li>
+  <li><strong>Baseline:</strong> flag pages with days_since_last_update ≥ 180 <em>and</em> impressions_90d ≥ 500, ranked by impressions. It is deterministic and has no learned parameters.</li>
+  <li><strong>Model:</strong> Random Forest (100 trees, max_depth 10, min_samples_leaf 5, balanced class weights, random_state 42).</li>
+  <li><strong>Validation:</strong> GroupKFold by client (5 folds), so every test fold contains clients never seen in training. A sealed holdout keeps one entire client (38 pages) out of all training and tuning. Model and rule are compared on the same split at the same k.</li>
+  <li><strong>Leakage checks:</strong> we added <code>trend_direction</code> as a feature on purpose, and precision@50 jumped to 1.00, which confirms leakage. It was removed. Ungrouped random CV beat grouped CV by about 0.20 at k=50, which shows the model memorizes client-level patterns. We report the grouped number.</li>
+</ul>
+
+<h2>4. Results</h2>
+<figure>
+<svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Precision at 50 by method">
+  <line x1="150" y1="20" x2="150" y2="210" stroke="var(--line)"/>
+  <g font-size="13">
+    <text x="140" y="52" text-anchor="end">Random Forest (CV)</text>
+    <rect x="150" y="36" width="368" height="24" fill="var(--accent)"/><text x="524" y="53">0.80</text>
+    <text x="140" y="97" text-anchor="end">Rule baseline (CV)</text>
+    <rect x="150" y="81" width="313" height="24" fill="var(--rule)"/><text x="469" y="98">0.68</text>
+    <text x="140" y="142" text-anchor="end">Base rate (all)</text>
+    <rect x="150" y="126" width="249" height="24" fill="var(--base)"/><text x="405" y="143">0.54</text>
+    <text x="140" y="187" text-anchor="end">RF, sealed client</text>
+    <rect x="150" y="171" width="194" height="24" fill="var(--accent)" opacity=".55"/><text x="350" y="188">0.42 (client base rate 0.42)</text>
+  </g>
+  <text x="150" y="232" font-size="11" fill="var(--muted)">precision@50, scale 0 → 1</text>
+</svg>
+<figcaption>Figure 1. Precision@50 on the same client-grouped split. The sealed-holdout bar is one unseen client of 38 pages. It shows no lift over that client's own base rate.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Method / split</th><th class="n">P@10</th><th class="n">P@50</th><th class="n">P@100</th><th class="n">Lift @50</th></tr>
+  <tr><td>Random Forest, grouped CV</td><td class="n">—</td><td class="n">0.80</td><td class="n">—</td><td class="n">1.47×</td></tr>
+  <tr><td>Rule baseline, grouped CV</td><td class="n">1.00</td><td class="n">0.68</td><td class="n">0.63</td><td class="n">1.25×</td></tr>
+  <tr><td>Random Forest, sealed client (n=38)</td><td class="n">0.50</td><td class="n">0.42</td><td class="n">0.42</td><td class="n">1.00×</td></tr>
+</table>
+<p class="note">Base rate 0.542 overall; ROC AUC 0.750, average precision 0.618 for the RF under grouped CV. At n=38, the sealed holdout's P@50 and P@100 cover the whole client.</p>
+
+<p>The top features by importance are days_with_impressions (0.158), log impressions (0.128), avg_position (0.109) and content_age_days (0.096). Visibility breadth and freshness dominate. Declining pages that the model ranks low are mostly low-traffic pages, which matches the budget-first design.</p>
+
+<h2>5. Limitations &amp; honest framing</h2>
+<ul>
+  <li><strong>Observed:</strong> under client-grouped CV, the model's top 50 contains more declining pages than the rule's top 50 or a random pick.</li>
+  <li><strong>Directional:</strong> visibility breadth and freshness are <em>associated</em> with decline in this sample. Nothing here establishes cause.</li>
+  <li><strong>Decision-support:</strong> the queue orders human review. It does not show that refreshing recovers traffic, because that needs an intervention experiment. It also says nothing about how any search engine ranks pages.</li>
+  <li>The sealed-client result (no lift, n=38) means the model does not reliably transfer to a brand-new client. Client-level variance is large.</li>
+  <li>The data is a single snapshot with a trend label, not a clean future window, so we cannot measure temporal generalization.</li>
+</ul>
+
+<h2>6. Ranked recommendations (action playbook)</h2>
+<ol>
+  <li><strong>Review first</strong> the pages that are both stale (≥ 180 days) and visible (≥ 500 impressions). This is a small, explainable, high-value set.</li>
+  <li><strong>Re-rank with the model</strong> within known portfolios. Use it to surface fresh-but-declining pages that the rule cannot see.</li>
+  <li><strong>Act on confidence tiers:</strong> high and medium go to review, low needs a second signal, monitor is watch-only.</li>
+  <li><strong>New clients:</strong> start from the rule plus manual review. Bring in the model only after it has been checked on that client's own pages.</li>
+  <li><strong>Never auto-refresh.</strong> Measure any refresh program with a holdout before claiming impact.</li>
+</ol>
+
+<h2>7. Reproducibility</h2>
+<ul>
+  <li>Repository: <a href="https://github.com/sillyfellow21/Flyrank">github.com/sillyfellow21/Flyrank</a></li>
+  <li>Capstone notebook: <a href="https://github.com/sillyfellow21/Flyrank/blob/main/work/notebooks/capstone.ipynb">work/notebooks/capstone.ipynb</a></li>
+  <li>Model: <a href="https://github.com/sillyfellow21/Flyrank/blob/main/work/notebooks/w05_model.ipynb">w05_model.ipynb</a> · Validation: <a href="https://github.com/sillyfellow21/Flyrank/blob/main/work/notebooks/w06_validation_audit.ipynb">w06_validation_audit.ipynb</a> · Playbook: <a href="https://github.com/sillyfellow21/Flyrank/blob/main/work/notebooks/w07_action_playbook.ipynb">w07_action_playbook.ipynb</a> · Claims: <a href="https://github.com/sillyfellow21/Flyrank/blob/main/work/notebooks/ml10_write_honest_claims.ipynb">ml10_write_honest_claims.ipynb</a></li>
+  <li>Sealed-holdout receipt: <a href="https://github.com/sillyfellow21/Flyrank/blob/main/work/notebooks/ml09_sealed_holdout_metrics.json">ml09_sealed_holdout_metrics.json</a></li>
+  <li>Environment: Python 3.11, pandas, numpy, scikit-learn; <code>random_state=42</code> everywhere. The data is fetched under the internship data-use terms and is not committed.</li>
+</ul>
+
+<h2>8. Acknowledgments &amp; data credit</h2>
+<p>Built on the FlyRank ML Internship dataset: <a href="https://flyrank.ai" target="_blank" rel="noopener">flyrank.ai</a>. The data was used under the internship data-use policy: anonymized, with no client-identifying details published.</p>
+
+</main>
+</body>
+</html>
