@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//portfolio//next-case//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:next-case-02-20261211@portfolio
+DTSTAMP:20261127T000000Z
+DTSTART;TZID=Asia/Dhaka:20261211T100000
+DTEND;TZID=Asia/Dhaka:20261211T110000
+RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=3
+SUMMARY:Add Case 02 (growth/momentum prediction) to portfolio
+DESCRIPTION:Follow how_to_add_next_case.md in the Flyrank repo. One Claude conversation: three-beat shape -> docs/cases/<slug>/index.html -> push -> check URL.
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Tomorrow: add Case 02 to portfolio
+END:VALARM
+END:VEVENT
+END:VCALENDAR
